@@ -19,6 +19,9 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      matrix:
+        features: ["", "default", "serde", "alloc", "std", "serde,alloc", "serde,std"]
     steps:
       - name: Checkout
         uses: actions/checkout@v2
@@ -32,9 +35,9 @@ jobs:
           profile: minimal
           override: true
       - name: Build
-        run: cargo build --features="serde" --verbose
+        run: cargo build --features="${{ matrix.features }}" --verbose
       - name: Run tests
-        run: cargo test --features="serde" --verbose
+        run: cargo test --features="$${{ matrix.features }}" --verbose
   rustfmt:
     name: Formatting
     runs-on: ubuntu-latest
@@ -74,4 +77,4 @@ jobs:
         uses: actions-rs/cargo@v1
         with:
           command: clippy
-          args: --features=serde -- -D warnings
+          args: --all-features -- -D warnings

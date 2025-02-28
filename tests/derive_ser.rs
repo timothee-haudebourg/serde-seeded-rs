@@ -1,4 +1,9 @@
 #![allow(dead_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
 use serde_seeded::SerializeSeeded;
 
 pub struct Seed;

@@ -32,9 +32,11 @@ repository = "https://github.com/timothee-haudebourg/serde-seeded-rs"
 thiserror = "1.0.64"
 
 [features]
-default = ["derive"]
+default = ["derive", "std"]
 derive = ["serde-seeded-derive"]
+alloc = ["serde/alloc"]
+std = ["alloc", "serde/std"]
 
 [dependencies]
-serde = "1.0.210"
-serde-seeded-derive = { version = "0.1.0", path = "derive", optional = true }
+serde = {version = "1.0.210", default-features = false}
+serde-seeded-derive = { version = "0.1.0", path = "derive", optional = true, default-features = false }

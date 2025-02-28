@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![allow(dead_code)]
 use serde_seeded::DeserializeSeeded;
 
 pub struct Seed;
