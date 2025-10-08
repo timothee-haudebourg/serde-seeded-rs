@@ -19,6 +19,19 @@ serialization/deserialization with serde.
 
 See the `tests` folder to find some examples.
 
+The 
+
+By default, the `std` feature is enabled, allowing the library to use standard library types and collections. For no_std environments, you can disable default features. An `alloc` feature is also available as a middle ground, enabling heap-allocated collections without requiring the full standard library (see [`alloc` in the docs](https://doc.rust-lang.org/stable/alloc)). Example:
+
+```toml
+# enables the default features, including std
+serde-seeded = "0.1.0"
+# enables no default features, thus compatible with no_std, but still with the derive proc-macro
+serde-seeded = {version = "0.1.0", default-features = false, features = ["derive"]}
+# enables support for alloc only
+serde-seeded = {version = "0.1.0", default-features = false, features = ["alloc", "derive"]}
+```
+
 <!-- cargo-rdme end -->
 
 ## License

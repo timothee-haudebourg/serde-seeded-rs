@@ -1,9 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
-
-use serde::{
-	ser::{SerializeMap, SerializeSeq},
-	Serialize,
-};
+use serde::{ser::SerializeSeq, Serialize};
 
 /// Seeded value, ready to be serialized.
 ///
@@ -64,7 +59,8 @@ where
 	}
 }
 
-impl<Q, T> SerializeSeeded<Q> for Box<T>
+#[cfg(feature = "alloc")]
+impl<Q, T> SerializeSeeded<Q> for alloc::boxed::Box<T>
 where
 	T: SerializeSeeded<Q>,
 {
@@ -112,7 +108,8 @@ impl<Q> SerializeSeeded<Q> for str {
 	}
 }
 
-impl<Q> SerializeSeeded<Q> for String {
+#[cfg(feature = "alloc")]
+impl<Q> SerializeSeeded<Q> for alloc::string::String {
 	fn serialize_seeded<S>(&self, _seed: &Q, serializer: S) -> Result<S::Ok, S::Error>
 	where
 		S: serde::Serializer,
@@ -154,7 +151,8 @@ where
 	}
 }
 
-impl<Q, T> SerializeSeeded<Q> for Vec<T>
+#[cfg(feature = "alloc")]
+impl<Q, T> SerializeSeeded<Q> for alloc::vec::Vec<T>
 where
 	T: SerializeSeeded<Q>,
 {
@@ -172,7 +170,8 @@ where
 	}
 }
 
-impl<Q, K, V> SerializeSeeded<Q> for BTreeMap<K, V>
+#[cfg(feature = "alloc")]
+impl<Q, K, V> SerializeSeeded<Q> for alloc::collections::BTreeMap<K, V>
 where
 	K: SerializeSeeded<Q>,
 	V: SerializeSeeded<Q>,
@@ -181,6 +180,7 @@ where
 	where
 		S: serde::Serializer,
 	{
+		use serde::ser::SerializeMap;
 		let mut map = serializer.serialize_map(Some(self.len()))?;
 		for (key, value) in self {
 			map.serialize_entry(&Seeded::new(seed, key), &Seeded::new(seed, value))?;
@@ -189,7 +189,8 @@ where
 	}
 }
 
-impl<Q, K, V> SerializeSeeded<Q> for HashMap<K, V>
+#[cfg(feature = "std")]
+impl<Q, K, V> SerializeSeeded<Q> for std::collections::HashMap<K, V>
 where
 	K: SerializeSeeded<Q>,
 	V: SerializeSeeded<Q>,
@@ -198,6 +199,7 @@ where
 	where
 		S: serde::Serializer,
 	{
+		use serde::ser::SerializeMap;
 		let mut map = serializer.serialize_map(Some(self.len()))?;
 		for (key, value) in self {
 			map.serialize_entry(&Seeded::new(seed, key), &Seeded::new(seed, value))?;

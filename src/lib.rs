@@ -9,6 +9,11 @@
 //!   `T::deserialize_seeded` with a seed `Q`.
 //!
 //! See the `tests` folder to find some examples.
+#![cfg_attr(not(feature = "std"), no_std)]
+
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
 #[cfg(feature = "derive")]
 pub use serde_seeded_derive::{DeserializeSeeded, SerializeSeeded};
 
@@ -38,10 +43,12 @@ pub mod unseeded {
 	}
 }
 
+#[cfg(feature = "alloc")]
 pub mod unseeded_btreemap_key {
 	use crate::{de::Seed, ser::Seeded, DeserializeSeeded, SerializeSeeded};
+	use alloc::collections::BTreeMap;
+	use core::marker::PhantomData;
 	use serde::{ser::SerializeMap, Deserialize, Deserializer, Serialize, Serializer};
-	use std::{collections::BTreeMap, marker::PhantomData};
 
 	pub fn serialize_seeded<K, V, Q, S>(
 		value: &BTreeMap<K, V>,
@@ -80,7 +87,7 @@ pub mod unseeded_btreemap_key {
 		{
 			type Value = BTreeMap<K, V>;
 
-			fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+			fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
 				write!(formatter, "a map")
 			}
 
@@ -103,10 +110,12 @@ pub mod unseeded_btreemap_key {
 	}
 }
 
+#[cfg(feature = "std")]
 pub mod unseeded_hashmap_key {
 	use crate::{de::Seed, ser::Seeded, DeserializeSeeded, SerializeSeeded};
+	use core::marker::PhantomData;
 	use serde::{ser::SerializeMap, Deserialize, Deserializer, Serialize, Serializer};
-	use std::{collections::HashMap, hash::Hash, marker::PhantomData};
+	use std::{collections::HashMap, hash::Hash};
 
 	pub fn serialize_seeded<K, V, Q, S>(
 		value: &HashMap<K, V>,
@@ -145,7 +154,7 @@ pub mod unseeded_hashmap_key {
 		{
 			type Value = HashMap<K, V>;
 
-			fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+			fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
 				write!(formatter, "a map")
 			}
 
