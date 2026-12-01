@@ -191,7 +191,7 @@ fn deserialize_seed(
 	ty: &syn::Type,
 ) -> Result<TokenStream, Error> {
 	match &attrs.with {
-		Some(id) => {
+		Some(with) => {
 			let seed_ty = de.require_seed()?;
 
 			let def_generics = SeededImplGenerics::new(generics)
@@ -205,6 +205,20 @@ fn deserialize_seed(
 				.with(SeedParam::SeedLifetime | SeedParam::DeLifetime)
 				.with_extra_params(&de.params);
 			let target_generics = SeededTypeGenerics::new(generics);
+
+			let deserialize = match with {
+				attributes::With::Seeded(path) => quote! {
+					#path :: deserialize_seeded(
+						self.seed,
+						deserializer
+					)
+				},
+				attributes::With::Unseeded(path) => quote! {
+					#path :: deserialize(
+						deserializer
+					)
+				},
+			};
 
 			Ok(quote! {
 				{
@@ -220,10 +234,7 @@ fn deserialize_seed(
 						where
 							D: ::serde::Deserializer<'de>
 						{
-							#id :: deserialize_seeded(
-								self.seed,
-								deserializer
-							)
+							#deserialize
 						}
 					}
 

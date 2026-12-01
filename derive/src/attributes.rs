@@ -23,11 +23,16 @@ impl Error {
 	}
 }
 
+pub enum With {
+	Seeded(syn::Path),
+	Unseeded(syn::Path),
+}
+
 #[derive(Default)]
 pub struct FieldAttributes {
 	pub skip: bool,
 	pub default: bool,
-	pub with: Option<syn::Path>,
+	pub with: Option<With>,
 	pub skip_serializing_if: Option<syn::Path>,
 	pub rename: Option<String>,
 }
@@ -36,14 +41,16 @@ impl FieldAttributes {
 	pub fn parse_attributes(attrs: &[syn::Attribute]) -> Result<Self, Error> {
 		let mut result = Self::default();
 
-		for attr in attrs {
-			if attr.path().is_ident("seeded") {
-				match &attr.meta {
-					syn::Meta::List(list) => {
-						let a: Self = syn::parse2(list.tokens.clone())?;
-						result.merge_with(a)
+		for prefix in ["serde", "seeded"] {
+			for attr in attrs {
+				if attr.path().is_ident(prefix) {
+					match &attr.meta {
+						syn::Meta::List(list) => {
+							let a: Self = syn::parse2(list.tokens.clone())?;
+							result.merge_with(a)
+						}
+						_ => return Err(Error::ExpectedMetaList(attr.span())),
 					}
-					_ => return Err(Error::ExpectedMetaList(attr.span())),
 				}
 			}
 		}
@@ -94,7 +101,10 @@ impl syn::parse::Parse for FieldAttributes {
 				FieldAttribute::Skip => result.skip = true,
 				FieldAttribute::Default => result.default = true,
 				FieldAttribute::With(path) => {
-					result.with = Some(path);
+					result.with = Some(With::Seeded(path));
+				}
+				FieldAttribute::WithUnseeded(path) => {
+					result.with = Some(With::Unseeded(path));
 				}
 				FieldAttribute::SkipSerializingIf(path) => {
 					result.skip_serializing_if = Some(path);
@@ -107,10 +117,25 @@ impl syn::parse::Parse for FieldAttributes {
 	}
 }
 
+fn parse_eq_or_parenthesized<T: syn::parse::Parse>(
+	input: syn::parse::ParseStream,
+) -> syn::Result<T> {
+	if input.peek(syn::Token![=]) {
+		let _: syn::Token![=] = input.parse()?;
+		let lit: syn::LitStr = input.parse()?;
+		lit.parse()
+	} else {
+		let content;
+		syn::parenthesized!(content in input);
+		content.parse()
+	}
+}
+
 pub enum FieldAttribute {
 	Skip,
 	Default,
 	With(syn::Path),
+	WithUnseeded(syn::Path),
 	SkipSerializingIf(syn::Path),
 	Rename(syn::LitStr),
 }
@@ -123,17 +148,13 @@ impl syn::parse::Parse for FieldAttribute {
 		} else if id == "default" {
 			Ok(Self::Default)
 		} else if id == "with" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::With)
+			parse_eq_or_parenthesized(input).map(Self::With)
+		} else if id == "with_unseeded" {
+			parse_eq_or_parenthesized(input).map(Self::WithUnseeded)
 		} else if id == "skip_serializing_if" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::SkipSerializingIf)
+			parse_eq_or_parenthesized(input).map(Self::SkipSerializingIf)
 		} else if id == "rename" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::Rename)
+			parse_eq_or_parenthesized(input).map(Self::Rename)
 		} else {
 			Err(syn::Error::new(id.span(), "unexpected ident"))
 		}
@@ -152,14 +173,16 @@ impl TypeAttributes {
 	pub fn parse_attributes(attrs: &[syn::Attribute]) -> Result<Self, Error> {
 		let mut result = Self::default();
 
-		for attr in attrs {
-			if attr.path().is_ident("seeded") {
-				match &attr.meta {
-					syn::Meta::List(list) => {
-						let a: Self = syn::parse2(list.tokens.clone())?;
-						result.merge_with(a)
+		for prefix in ["serde", "seeded"] {
+			for attr in attrs {
+				if attr.path().is_ident(prefix) {
+					match &attr.meta {
+						syn::Meta::List(list) => {
+							let a: Self = syn::parse2(list.tokens.clone())?;
+							result.merge_with(a)
+						}
+						_ => return Err(Error::ExpectedMetaList(attr.span())),
 					}
-					_ => return Err(Error::ExpectedMetaList(attr.span())),
 				}
 			}
 		}
@@ -235,9 +258,7 @@ impl syn::parse::Parse for TypeAttribute {
 		} else if id == "transparent" {
 			Ok(Self::Transparent)
 		} else if id == "rename" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::Rename)
+			parse_eq_or_parenthesized(input).map(Self::Rename)
 		} else {
 			Err(syn::Error::new(id.span(), "unexpected ident"))
 		}
