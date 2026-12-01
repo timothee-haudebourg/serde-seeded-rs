@@ -260,7 +260,7 @@ fn value_serializer(
 	value: TokenStream,
 ) -> Result<TokenStream, Error> {
 	match &attrs.with {
-		Some(id) => {
+		Some(with) => {
 			let seed_ty = ser.require_seed()?;
 			let def_generics = SeededImplGenerics::new(generics).with(SeedParam::ValueLifetime);
 			let impl_generics = SeededImplGenerics::new(generics)
@@ -269,6 +269,22 @@ fn value_serializer(
 			let ty_generics = SeededTypeGenerics::new(generics).with(SeedParam::ValueLifetime);
 			let where_clause = generics.where_clause.as_ref();
 			let target_generics = SeededTypeGenerics::new(generics);
+
+			let serialize = match with {
+				attributes::With::Seeded(path) => quote! {
+					#path :: serialize_seeded (
+						self.value,
+						seed,
+						serializer
+					)
+				},
+				attributes::With::Unseeded(path) => quote! {
+					#path :: serialize (
+						self.value,
+						serializer
+					)
+				},
+			};
 
 			Ok(quote! {
 				{
@@ -282,11 +298,7 @@ fn value_serializer(
 						where
 							S: ::serde::Serializer
 						{
-							#id :: serialize_seeded (
-								self.value,
-								seed,
-								serializer
-							)
+							#serialize
 						}
 					}
 
