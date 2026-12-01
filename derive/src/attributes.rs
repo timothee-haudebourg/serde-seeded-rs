@@ -107,6 +107,20 @@ impl syn::parse::Parse for FieldAttributes {
 	}
 }
 
+fn parse_eq_or_parenthesized<T: syn::parse::Parse>(
+	input: syn::parse::ParseStream,
+) -> syn::Result<T> {
+	if input.peek(syn::Token![=]) {
+		let _: syn::Token![=] = input.parse()?;
+		let lit: syn::LitStr = input.parse()?;
+		lit.parse()
+	} else {
+		let content;
+		syn::parenthesized!(content in input);
+		content.parse()
+	}
+}
+
 pub enum FieldAttribute {
 	Skip,
 	Default,
@@ -123,17 +137,11 @@ impl syn::parse::Parse for FieldAttribute {
 		} else if id == "default" {
 			Ok(Self::Default)
 		} else if id == "with" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::With)
+			parse_eq_or_parenthesized(input).map(Self::With)
 		} else if id == "skip_serializing_if" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::SkipSerializingIf)
+			parse_eq_or_parenthesized(input).map(Self::SkipSerializingIf)
 		} else if id == "rename" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::Rename)
+			parse_eq_or_parenthesized(input).map(Self::Rename)
 		} else {
 			Err(syn::Error::new(id.span(), "unexpected ident"))
 		}
@@ -235,9 +243,7 @@ impl syn::parse::Parse for TypeAttribute {
 		} else if id == "transparent" {
 			Ok(Self::Transparent)
 		} else if id == "rename" {
-			let content;
-			let _ = syn::parenthesized!(content in input);
-			content.parse().map(Self::Rename)
+			parse_eq_or_parenthesized(input).map(Self::Rename)
 		} else {
 			Err(syn::Error::new(id.span(), "unexpected ident"))
 		}
