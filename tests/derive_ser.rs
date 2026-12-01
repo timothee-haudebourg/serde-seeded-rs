@@ -1,5 +1,7 @@
 #![allow(dead_code)]
+
 use serde_seeded::SerializeSeeded;
+use std::collections::{BTreeMap, HashMap};
 
 pub struct Seed;
 
@@ -7,6 +9,17 @@ pub struct Seeded<T>(pub T);
 
 impl<'de, T> SerializeSeeded<Seed> for Seeded<T> {
 	fn serialize_seeded<S>(&self, _seed: &Seed, _serializer: S) -> Result<S::Ok, S::Error>
+	where
+		S: serde::Serializer,
+	{
+		unimplemented!()
+	}
+}
+
+pub struct Unseeded;
+
+impl serde::Serialize for Unseeded {
+	fn serialize<S>(&self, _serializer: S) -> Result<S::Ok, S::Error>
 	where
 		S: serde::Serializer,
 	{
@@ -31,6 +44,12 @@ pub struct Tuple(Seeded<u32>, Seeded<bool>);
 pub struct Struct {
 	foo: Seeded<bool>,
 	bar: Seeded<u32>,
+	#[seeded(with(serde_seeded::unseeded))]
+	unseeded: Unseeded,
+	#[seeded(with(serde_seeded::unseeded_btreemap_key))]
+	btreemap: BTreeMap<u32, bool>,
+	#[seeded(with(serde_seeded::unseeded_hashmap_key))]
+	hashmap: HashMap<u32, bool>,
 }
 
 #[derive(SerializeSeeded)]
